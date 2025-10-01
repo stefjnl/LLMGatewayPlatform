@@ -88,7 +88,7 @@ public class SendChatCompletionCommandHandler
                 response.Usage.CompletionTokens);
             var actualCost = _costCalculator.CalculateCost(selectedModel, actualTokens);
             
-            requestLog = RequestLog.Create(selectedModel, actualTokens, actualCost);
+            requestLog.UpdateTokens(actualTokens);
             requestLog.MarkAsCompleted((int)stopwatch.ElapsedMilliseconds);
 
             // 7. Persist log

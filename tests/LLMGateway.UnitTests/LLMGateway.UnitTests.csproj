@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LLMGateway.Domain\LLMGateway.Domain.csproj" />
     <ProjectReference Include="..\..\src\LLMGateway.Application\LLMGateway.Application.csproj" />
+    <ProjectReference Include="..\..\src\LLMGateway.Infrastructure\LLMGateway.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
