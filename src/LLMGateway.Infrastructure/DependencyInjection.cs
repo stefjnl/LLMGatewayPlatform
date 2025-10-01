@@ -1,8 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
-using Polly;
-using Polly.Extensions.Http;
+using LLMGateway.Application.Interfaces;
+using LLMGateway.Domain.Services;
+using LLMGateway.Infrastructure.Services;
+using LLMGateway.Infrastructure.Providers;
+using LLMGateway.Infrastructure.Persistence;
+using LLMGateway.Infrastructure.Persistence.Repositories;
+using LLMGateway.Infrastructure.Resilience;
 
 namespace LLMGateway.Infrastructure;
 
@@ -19,18 +24,41 @@ public static class DependencyInjection
     /// <returns>The service collection for chaining</returns>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // Add DbContext
-        var connectionString = configuration.GetConnectionString("llmgateway");
-        services.AddDbContext<LLMGatewayDbContext>(options =>
+        // Domain Services
+        services.AddScoped<IModelRouter, ModelRouter>();
+        services.AddScoped<ICostCalculator, CostCalculator>();
+        services.AddScoped<ITokenEstimator, TokenEstimator>();
+
+        // NanoGPT Provider
+        var nanoGptOptions = configuration.GetSection(NanoGPTOptions.SectionName)
+            .Get<NanoGPTOptions>()
+            ?? throw new InvalidOperationException("NanoGPT configuration is missing");
+
+        services.AddHttpClient<ILLMProvider, NanoGPTClient>(client =>
+        {
+            client.BaseAddress = new Uri(nanoGptOptions.BaseUrl);
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {nanoGptOptions.ApiKey}");
+            client.Timeout = TimeSpan.FromSeconds(nanoGptOptions.TimeoutSeconds);
+        })
+        .AddPolicyHandler((serviceProvider, request) =>
+        {
+            var logger = serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<NanoGPTClient>>();
+            return PollyPolicies.GetRetryPolicy(logger);
+        })
+        .AddPolicyHandler(request =>
+        {
+            return PollyPolicies.GetTimeoutPolicy(nanoGptOptions.TimeoutSeconds);
+        });
+
+        // Database
+        var connectionString = configuration.GetConnectionString("llmgateway")
+            ?? throw new InvalidOperationException("Database connection string is missing");
+
+        services.AddDbContext<GatewayDbContext>(options =>
             options.UseNpgsql(connectionString));
-        
-        // Add HTTP clients with Polly resilience
-        services.AddHttpClient("LLMProvider")
-            .AddTransientHttpErrorPolicy(p => 
-                p.WaitAndRetryAsync(3, _ => TimeSpan.FromMilliseconds(600)));
-        
-        // Add Infrastructure services
-        // TODO: Add specific infrastructure services here as they are created
+
+        // Repositories
+        services.AddScoped<IRequestLogRepository, RequestLogRepository>();
         
         return services;
     }

@@ -111,4 +111,13 @@ public class RequestLog
         DurationMs = durationMs;
         ErrorMessage = errorMessage;
     }
+    
+    /// <summary>
+    /// Updates the token count with actual values after API response.
+    /// </summary>
+    /// <param name="actualTokens">The actual token count from the API response.</param>
+    public void UpdateTokens(TokenCount actualTokens)
+    {
+        Tokens = actualTokens;
+    }
 }
