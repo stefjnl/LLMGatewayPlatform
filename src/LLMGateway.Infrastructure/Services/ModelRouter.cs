@@ -35,14 +35,14 @@ public class ModelRouter : IModelRouter
             ModelType.Fast => "z-ai/glm-4.6",
             ModelType.Balanced => "z-ai/glm-4.6",
             ModelType.Quality => "deepseek-ai/DeepSeek-V3.1-Terminus",
-            ModelType.LargeContext => "moonshotai/Kimi-K2-Instruct-0905",
+            ModelType.LargeContext => "DeepSeek-V3.1",
             _ => "z-ai/glm-4.6"
         };
 
         // Rule 2: Override for large context (>10K tokens)
         if (estimatedTokens > 10_000)
         {
-            selectedModel = "z-ai/glm-4.6"; // Primary large context model
+            selectedModel = "DeepSeek-V3.1"; // Primary large context model
             _logger.LogInformation(
                 "Large context detected ({Tokens} tokens), using {Model}",
                 estimatedTokens, selectedModel);

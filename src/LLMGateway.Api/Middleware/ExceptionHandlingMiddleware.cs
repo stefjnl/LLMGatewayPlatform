@@ -34,18 +34,33 @@ public class ExceptionHandlingMiddleware
         context.Response.Clear();
         context.Response.ContentType = "application/json";
         
-        var response = exception switch
-        {
-            ArgumentException => CreateErrorResponse("Invalid argument", StatusCodes.Status400BadRequest, exception.Message),
-            InvalidOperationException => CreateErrorResponse("Invalid operation", StatusCodes.Status400BadRequest, exception.Message),
-            UnauthorizedAccessException => CreateErrorResponse("Unauthorized", StatusCodes.Status401Unauthorized, exception.Message),
-            KeyNotFoundException => CreateErrorResponse("Resource not found", StatusCodes.Status404NotFound, exception.Message),
-            TimeoutException => CreateErrorResponse("Request timeout", StatusCodes.Status408RequestTimeout, exception.Message),
-            _ => CreateErrorResponse("Internal server error", StatusCodes.Status500InternalServerError, "An unexpected error occurred")
-        };
-
-        context.Response.StatusCode = response.StatusCode;
+        object response;
         
+        if (exception is FluentValidation.ValidationException validationEx)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            response = new
+            {
+                error = "Validation failed",
+                errors = validationEx.Errors.Select(e => new
+                {
+                    property = e.PropertyName,
+                    message = e.ErrorMessage
+                })
+            };
+        }
+        else
+        {
+            var isDevelopment = context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+            
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            response = new
+            {
+                error = "Internal server error",
+                detail = isDevelopment ? exception.Message : "An error occurred processing your request"
+            };
+        }
+
         var jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -55,28 +70,6 @@ public class ExceptionHandlingMiddleware
         var jsonResponse = JsonSerializer.Serialize(response, jsonOptions);
         await context.Response.WriteAsync(jsonResponse);
     }
-
-    private static ErrorResponse CreateErrorResponse(string type, int statusCode, string message)
-    {
-        return new ErrorResponse
-        {
-            Type = type,
-            StatusCode = statusCode,
-            Message = message,
-            Timestamp = DateTime.UtcNow
-        };
-    }
-}
-
-/// <summary>
-/// Standard error response format
-/// </summary>
-public class ErrorResponse
-{
-    public string Type { get; set; } = string.Empty;
-    public int StatusCode { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public DateTime Timestamp { get; set; }
 }
 
 /// <summary>

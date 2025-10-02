@@ -10,6 +10,10 @@ public class ChatCompletionRequestValidator : AbstractValidator<ChatCompletionRe
 {
     public ChatCompletionRequestValidator()
     {
+        RuleFor(x => x.Model)
+            .Must(model => string.IsNullOrEmpty(model) || !string.IsNullOrWhiteSpace(model))
+            .WithMessage("Model cannot be whitespace only");
+
         RuleFor(x => x.Messages)
             .NotEmpty()
             .WithMessage("Messages cannot be empty");

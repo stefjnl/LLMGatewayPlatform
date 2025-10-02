@@ -21,7 +21,7 @@ public class ModelRouterTests
     }
 
     [Fact]
-    public void SelectOptimalModel_WithLargeTokens_ReturnsGlm46()
+    public void SelectOptimalModel_WithLargeTokens_ReturnsDeepSeekV31()
     {
         // Arrange
         var modelType = ModelType.Quality;
@@ -31,7 +31,7 @@ public class ModelRouterTests
         var result = _modelRouter.SelectOptimalModel(modelType, estimatedTokens);
 
         // Assert
-        Assert.Equal("z-ai/glm-4.6", result.Value);
+        Assert.Equal("DeepSeek-V3.1", result.Value);
         _loggerMock.Verify(
             x => x.Log(
                 LogLevel.Information,

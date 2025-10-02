@@ -1,41 +1,48 @@
+using LLMGateway.Api.Extensions;
 using LLMGateway.Api.Middleware;
 using LLMGateway.Application;
 using LLMGateway.Infrastructure;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
+// Serilog configuration
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateLogger();
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Host.UseSerilog();
 
-// Add Clean Architecture layers
+// Service registration
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Configure API Key authentication
-builder.Services.Configure<ApiKeyAuthOptions>(
-    builder.Configuration.GetSection(ApiKeyAuthOptions.SectionName));
+// API Key authentication options
+builder.Services.Configure<ApiKeyAuthOptions>(builder.Configuration.GetSection(ApiKeyAuthOptions.SectionName));
+
+// API services
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+
+// Add Swagger with API key authentication
+builder.Services.AddSwaggerWithApiKey();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Middleware pipeline
+app.UseSerilogRequestLogging();
 
-app.UseHttpsRedirection();
+// Configure Swagger UI
+app.UseSwaggerWithApiKey();
 
-// Add global exception handling middleware
-app.UseGlobalExceptionHandling();
+app.UseMiddleware<ApiKeyAuthMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// Add API Key authentication middleware
-app.UseApiKeyAuth();
-
-app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Make Program accessible to tests
+public partial class Program { }
