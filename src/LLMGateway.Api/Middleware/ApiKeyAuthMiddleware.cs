@@ -18,44 +18,52 @@ public class ApiKeyAuthOptions
 public class ApiKeyAuthMiddleware
 {
     private readonly RequestDelegate _next;
+    private readonly IOptions<ApiKeyAuthOptions> _options;
     private readonly ILogger<ApiKeyAuthMiddleware> _logger;
-    private readonly string _apiKey;
-    private readonly string _headerName;
 
     public ApiKeyAuthMiddleware(
         RequestDelegate next,
-        ILogger<ApiKeyAuthMiddleware> logger,
-        IOptions<ApiKeyAuthOptions> options)
+        IOptions<ApiKeyAuthOptions> options,
+        ILogger<ApiKeyAuthMiddleware> logger)
     {
         _next = next;
+        _options = options;
         _logger = logger;
-        _apiKey = options.Value.ApiKey;
-        _headerName = options.Value.HeaderName;
     }
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // Skip API key validation for health checks and Swagger
-        if (context.Request.Path.StartsWithSegments("/health") || 
-            context.Request.Path.StartsWithSegments("/swagger"))
+        // Skip authentication for health endpoint and Swagger
+        if (context.Request.Path.StartsWithSegments("/health") ||
+            context.Request.Path.StartsWithSegments("/swagger") ||
+            context.Request.Path.StartsWithSegments("/index.html"))
         {
             await _next(context);
             return;
         }
 
-        if (!context.Request.Headers.TryGetValue(_headerName, out var extractedApiKey))
+        var headerName = _options.Value.HeaderName;
+        if (!context.Request.Headers.TryGetValue(headerName, out var apiKey))
         {
-            _logger.LogWarning("API Key header '{HeaderName}' not found", _headerName);
+            _logger.LogWarning("Request rejected - missing API key");
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("API Key is missing");
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "API key required",
+                detail = $"Include {headerName} header in your request"
+            });
             return;
         }
 
-        if (!string.Equals(extractedApiKey, _apiKey, StringComparison.Ordinal))
+        var validKey = _options.Value.ApiKey;
+        if (apiKey != validKey)
         {
-            _logger.LogWarning("Invalid API Key provided");
+            _logger.LogWarning("Request rejected - invalid API key");
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("Invalid API Key");
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Invalid API key"
+            });
             return;
         }
 

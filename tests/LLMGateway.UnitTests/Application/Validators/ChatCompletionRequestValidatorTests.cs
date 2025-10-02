@@ -17,11 +17,58 @@ public class ChatCompletionRequestValidatorTests
     }
 
     [Fact]
+    public void Validate_WithNullModel_ShouldNotHaveError()
+    {
+        // Arrange
+        var request = new ChatCompletionRequest
+        {
+            Model = null,
+            Messages = new[] { new Message { Role = "user", Content = "Hello" } }
+        };
+
+        // Act & Assert
+        var result = _validator.TestValidate(request);
+        result.ShouldNotHaveValidationErrorFor(x => x.Model);
+    }
+
+    [Fact]
+    public void Validate_WithEmptyModel_ShouldNotHaveError()
+    {
+        // Arrange
+        var request = new ChatCompletionRequest
+        {
+            Model = "",
+            Messages = new[] { new Message { Role = "user", Content = "Hello" } }
+        };
+
+        // Act & Assert
+        var result = _validator.TestValidate(request);
+        result.ShouldNotHaveValidationErrorFor(x => x.Model);
+    }
+
+    [Fact]
+    public void Validate_WithWhitespaceOnlyModel_ShouldHaveError()
+    {
+        // Arrange
+        var request = new ChatCompletionRequest
+        {
+            Model = "   ",
+            Messages = new[] { new Message { Role = "user", Content = "Hello" } }
+        };
+
+        // Act & Assert
+        var result = _validator.TestValidate(request);
+        result.ShouldHaveValidationErrorFor(x => x.Model)
+            .WithErrorMessage("Model cannot be whitespace only");
+    }
+
+    [Fact]
     public void Validate_WithEmptyMessages_ShouldHaveError()
     {
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = Array.Empty<Message>()
         };
 
@@ -37,6 +84,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "", Content = "Hello" } }
         };
 
@@ -52,6 +100,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "   ", Content = "Hello" } }
         };
 
@@ -67,6 +116,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = null! } }
         };
 
@@ -82,6 +132,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             MaxTokens = -1
         };
@@ -98,6 +149,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             Temperature = -0.1
         };
@@ -114,6 +166,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             Temperature = 2.1
         };
@@ -130,6 +183,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             TopP = -0.1
         };
@@ -146,6 +200,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             TopP = 1.1
         };
@@ -162,6 +217,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             Stream = true
         };
@@ -178,6 +234,7 @@ public class ChatCompletionRequestValidatorTests
         // Arrange
         var request = new ChatCompletionRequest
         {
+            Model = "gpt-3.5-turbo",
             Messages = new[] { new Message { Role = "user", Content = "Hello" } },
             MaxTokens = 100,
             Temperature = 0.7,
